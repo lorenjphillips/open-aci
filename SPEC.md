@@ -20,7 +20,27 @@ structured input, structured output, diagnostics, and follow-up actions.
 Open ACI does not replace ordinary human CLI design. It adds an agent-native
 contract beside the human interface.
 
-## 3. Relationship to OpenCLI
+## 3. Design Principles
+
+Open ACI is intentionally small and opinionated.
+
+**One entrypoint.** Agent Mode is always selected with `--agent`. Aliases are
+allowed, but `--agent` is the portable contract.
+
+**One machine channel.** In Agent Mode, stdout is the channel for machine
+payloads, including errors. Stderr is reserved for diagnostics that are not
+required to parse the result.
+
+**One envelope.** Agent Mode returns a single JSON object for each command
+result. The object is either a Success Envelope or an Error Envelope.
+
+**No terminal assumptions.** Agent Mode does not assume a TTY, a browser, a
+pager, colors, cursor control, or interactive input.
+
+**Commands teach continuation.** A command result should tell an agent the next
+safe command when a good next step is known.
+
+## 4. Relationship to OpenCLI
 
 OpenCLI describes the syntax and invocation surface of a CLI: commands,
 arguments, options, arity, examples, and exit codes.
@@ -38,7 +58,7 @@ Open ACI describes the operational contract an agent needs after invocation:
 A CLI MAY implement both OpenCLI and Open ACI. When both are present, OpenCLI is
 the command grammar and Open ACI is the machine execution contract.
 
-## 4. Terminology
+## 5. Terminology
 
 **CLI** means a command-line application.
 
@@ -60,44 +80,47 @@ the CLI.
 **Skill** means an external instruction package that teaches an agent a
 workflow. Skills are referenced, not embedded, by Open ACI.
 
-## 5. Conformance
+## 6. Conformance
 
 An Open ACI implementation MUST satisfy the Core profile. Implementations MAY
 also satisfy Discovery, Structured Input, and Skills profiles.
 
-### 5.1 Core Profile
+### 6.1 Core Profile
 
 A Core implementation MUST:
 
-- expose Agent Mode;
+- expose Agent Mode through a global `--agent` flag;
 - emit JSON envelopes in Agent Mode;
 - emit JSON error envelopes in Agent Mode;
 - suppress interactive terminal behavior in Agent Mode;
 - preserve ordinary human CLI behavior outside Agent Mode.
 
-### 5.2 Discovery Profile
+### 6.2 Discovery Profile
 
 A Discovery implementation MUST expose `agent doctor`, `agent manifest`, and
 context commands.
 
-### 5.3 Structured Input Profile
+### 6.3 Structured Input Profile
 
 A Structured Input implementation MUST support `--input-json <json|@file|->`
 for commands with structured request bodies.
 
-### 5.4 Skills Profile
+### 6.4 Skills Profile
 
 A Skills implementation MUST expose `agent skills list` and SHOULD expose
 `agent skills install`.
 
-## 6. Agent Mode
+## 7. Agent Mode
 
-A CLI implementing Open ACI MUST expose a global `--agent` flag or an equivalent
-documented invocation. The canonical spelling is:
+A CLI implementing Open ACI MUST expose a global `--agent` flag. The portable
+spelling is:
 
 ```sh
 cli --agent <command>
 ```
+
+Aliases MAY exist, but they do not satisfy this requirement unless `--agent`
+also exists.
 
 In Agent Mode, a CLI MUST:
 
@@ -111,13 +134,16 @@ In Agent Mode, a CLI MUST:
 - emit an Envelope for successful commands;
 - emit an Error Envelope for failures.
 
+In Agent Mode, a CLI MUST write the Envelope or Error Envelope to stdout. Stderr
+MAY contain diagnostics, but agents MUST be able to decide from stdout alone.
+
 In Agent Mode, a CLI SHOULD include `next_actions` whenever there is a useful,
 safe follow-up command.
 
 Agent Mode MUST NOT change the semantics of the command being run. It changes
 presentation, diagnostics, and machine affordances.
 
-## 7. Output Envelope
+## 8. Output Envelope
 
 Every successful Agent Mode command MUST return one JSON object.
 
@@ -145,11 +171,15 @@ Field semantics:
 - `warnings` contains non-fatal issues.
 - `next_actions` contains suggested follow-up commands.
 
-Implementations MAY include additional fields under `meta`.
+Implementations MAY include additional information under `meta`.
+Implementations MUST NOT add arbitrary top-level fields. Extension fields, if
+needed, MUST be named with the `x_` prefix. Consumers MUST ignore unknown
+`x_` fields.
 
-## 8. Error Envelope
+## 9. Error Envelope
 
-Every failed Agent Mode command SHOULD return one JSON object.
+Every failed Agent Mode command MUST return one JSON object when the CLI can
+detect `--agent` in the invocation.
 
 ```json
 {
@@ -173,7 +203,10 @@ The `error` object MUST include `code` and `message`. It SHOULD include
 
 Error codes SHOULD be stable. Error messages MAY change.
 
-## 9. Next Actions
+The Error Envelope MUST be written to stdout. The process SHOULD still exit
+with a non-zero status according to the CLI's existing exit-code conventions.
+
+## 10. Next Actions
 
 A Next Action is a structured command the agent may run next.
 
@@ -206,7 +239,7 @@ Rules:
 - Mutating actions SHOULD set `requires_confirmation: true` unless the command
   is explicitly safe or reversible.
 
-## 10. Agent Manifest
+## 11. Agent Manifest
 
 A CLI implementing the Discovery profile MUST expose:
 
@@ -246,7 +279,7 @@ Example:
 }
 ```
 
-## 11. Doctor
+## 12. Doctor
 
 A CLI implementing the Discovery profile MUST expose:
 
@@ -268,7 +301,7 @@ Doctor SHOULD check:
 
 Doctor MUST NOT require credentials to report missing credentials.
 
-## 12. Context
+## 13. Context
 
 A CLI implementing the Discovery profile SHOULD expose context commands for
 resource-oriented CLIs.
@@ -293,7 +326,7 @@ Context SHOULD include:
 Context SHOULD NOT embed full skill bodies. It SHOULD reference skills by
 stable IDs and install commands.
 
-## 13. Structured Input
+## 14. Structured Input
 
 A CLI implementing the Structured Input profile MUST support:
 
@@ -314,7 +347,7 @@ Precedence:
 If a field is provided both by flag and by `--input-json`, the direct flag MUST
 win unless the CLI reports a conflict.
 
-## 14. Skills
+## 15. Skills
 
 A CLI implementing the Skills profile MUST expose:
 
@@ -346,7 +379,7 @@ The CLI MAY install skills by delegating to an external installer. If it does,
 Agent Mode output MUST report the command attempted, whether it succeeded, and
 the remediation for failures.
 
-## 15. Security and Safety
+## 16. Security and Safety
 
 An Open ACI implementation MUST NOT expose secrets in envelopes, warnings,
 errors, logs, or next actions.
@@ -360,7 +393,7 @@ An implementation SHOULD avoid network calls in `agent manifest` and context
 commands. `agent doctor` MAY call the network because runtime health is its
 purpose.
 
-## 16. Compatibility
+## 17. Compatibility
 
 The `aci` field identifies the Open ACI version used by an output document.
 
@@ -368,12 +401,13 @@ Within a minor version:
 
 - required fields MUST NOT be removed;
 - field meanings MUST NOT be changed incompatibly;
-- new optional fields MAY be added;
+- new optional top-level fields MUST NOT be added except through `meta` or
+  `x_` extension fields;
 - new warning and error codes MAY be added.
 
-Consumers MUST ignore unknown fields.
+Consumers MUST ignore unknown `x_` fields and unknown members under `meta`.
 
-## 17. Non-Goals
+## 18. Non-Goals
 
 Open ACI does not define:
 
@@ -385,4 +419,3 @@ Open ACI does not define:
 - a universal exit-code taxonomy;
 - a skill file format;
 - the human UX of the CLI.
-

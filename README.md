@@ -9,6 +9,17 @@ how a CLI is invoked. Open ACI describes how a CLI behaves when an agent invokes
 it: non-interactive execution, structured outputs, runtime diagnostics,
 capability discovery, resource context, and next actions.
 
+## Core Position
+
+Open ACI has one mandatory entrypoint:
+
+```sh
+cli --agent <command>
+```
+
+The spelling `--agent` is part of the standard. A CLI may expose aliases, but
+an Open ACI conforming CLI must support `--agent`.
+
 ## Status
 
 Draft proposal, version `0.1`.
@@ -69,4 +80,3 @@ Agent-mode output is always machine-readable:
   ]
 }
 ```
-

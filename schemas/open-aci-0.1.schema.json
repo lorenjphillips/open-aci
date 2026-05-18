@@ -62,7 +62,10 @@
         },
         "meta": { "type": "object" }
       },
-      "additionalProperties": true
+      "patternProperties": {
+        "^x_": {}
+      },
+      "additionalProperties": false
     },
     "errorEnvelope": {
       "type": "object",
@@ -83,7 +86,10 @@
         },
         "meta": { "type": "object" }
       },
-      "additionalProperties": true
+      "patternProperties": {
+        "^x_": {}
+      },
+      "additionalProperties": false
     }
   },
   "oneOf": [
@@ -91,4 +97,3 @@
     { "$ref": "#/$defs/errorEnvelope" }
   ]
 }
-
