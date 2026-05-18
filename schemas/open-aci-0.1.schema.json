@@ -51,6 +51,7 @@
         "ok": { "const": true },
         "resource": { "type": "string" },
         "operation": { "type": "string" },
+        "summary": { "type": "string" },
         "data": {},
         "warnings": {
           "type": "array",
@@ -75,6 +76,7 @@
         "ok": { "const": false },
         "resource": { "type": "string" },
         "operation": { "type": "string" },
+        "summary": { "type": "string" },
         "error": { "$ref": "#/$defs/error" },
         "warnings": {
           "type": "array",

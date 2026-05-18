@@ -20,6 +20,17 @@ cli --agent <command>
 The spelling `--agent` is part of the standard. A CLI may expose aliases, but
 an Open ACI conforming CLI must support `--agent`.
 
+## When to Use Agent Mode
+
+Use ordinary CLI mode when a human is exploring, choosing between ambiguous
+actions, or directly supervising side effects. Use Agent Mode when a coding
+agent, script, orchestrator, or UI wrapper needs stable JSON, structured
+errors, resource context, and suggested next commands.
+
+Humans should not need to inspect raw Agent Mode JSON. A client can render the
+envelope's `summary`, `warnings`, and `next_actions` while preserving the full
+machine contract for the agent.
+
 ## Status
 
 Draft proposal, version `0.1`.
@@ -45,6 +56,8 @@ Before implementing Open ACI, answer these questions:
 8. How are secrets redacted from stdout, stderr, logs, and errors?
 9. How does structured input merge with traditional flags and positional args?
 10. What compatibility promise applies to envelopes, manifests, and contexts?
+11. Which commands need a human-facing `summary`?
+12. Which long-running commands can be watched, canceled, or safely interrupted?
 
 ## Minimal Example
 
@@ -63,6 +76,7 @@ Agent-mode output is always machine-readable:
   "ok": true,
   "resource": "runs",
   "operation": "launch",
+  "summary": "Run run_123 was queued.",
   "data": {
     "id": "run_123",
     "status": "queued"

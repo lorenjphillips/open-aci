@@ -40,6 +40,10 @@ pager, colors, cursor control, or interactive input.
 **Commands teach continuation.** A command result should tell an agent the next
 safe command when a good next step is known.
 
+**Human legibility without prose mode.** Agent Mode stays machine-first, but an
+Envelope may include a short `summary` that clients can display to a human.
+`data` remains the authoritative result.
+
 ## 4. Relationship to OpenCLI
 
 OpenCLI describes the syntax and invocation surface of a CLI: commands,
@@ -76,6 +80,8 @@ Mode.
 the CLI.
 
 **Next Action** means a structured follow-up command suggested by the CLI.
+
+**Summary** means optional, human-display text included in an Envelope.
 
 **Skill** means an external instruction package that teaches an agent a
 workflow. Skills are referenced, not embedded, by Open ACI.
@@ -143,6 +149,31 @@ safe follow-up command.
 Agent Mode MUST NOT change the semantics of the command being run. It changes
 presentation, diagnostics, and machine affordances.
 
+### 7.1 Human Display and Interruptibility
+
+Agent Mode is a machine contract. Ordinary human CLI mode remains appropriate
+when a person is exploring, choosing between ambiguous actions, or directly
+supervising side effects. Agent Mode is appropriate when an agent, script,
+orchestrator, or UI wrapper needs stable output, structured errors, and
+continuation data.
+
+A client that exposes Agent Mode to a human SHOULD render `summary`, `warnings`,
+and `next_actions` rather than raw JSON by default. The `summary` field is
+display text only. Consumers MUST NOT parse it for command state.
+
+For long-running commands, implementations SHOULD make continuation explicit
+with `next_actions` such as `watch`, `cancel`, `get`, or `logs` when those
+operations exist.
+
+If a command can be safely interrupted after it starts, the Envelope SHOULD
+include `meta.interruptible: true`. If the operation has already created a
+server-side resource, interruption SHOULD NOT hide that resource; the Envelope
+or Error Envelope SHOULD include enough `data`, `error`, `meta`, or
+`next_actions` information for the agent to inspect or cancel it.
+
+When Agent Mode receives SIGINT and can still emit JSON, it SHOULD return an
+Error Envelope with `error.code` set to `interrupted`.
+
 ## 8. Output Envelope
 
 Every successful Agent Mode command MUST return one JSON object.
@@ -155,6 +186,7 @@ Required fields:
   "ok": true,
   "resource": "runs",
   "operation": "get",
+  "summary": "Run run_123 completed.",
   "data": {},
   "warnings": [],
   "next_actions": []
@@ -167,6 +199,8 @@ Field semantics:
 - `ok` is `true` for success.
 - `resource` identifies the resource namespace, if one exists.
 - `operation` identifies the operation performed.
+- `summary` is optional, human-display text. It MUST NOT be the only source of
+  command state.
 - `data` contains command-specific output.
 - `warnings` contains non-fatal issues.
 - `next_actions` contains suggested follow-up commands.
@@ -187,6 +221,7 @@ detect `--agent` in the invocation.
   "ok": false,
   "resource": "runs",
   "operation": "get",
+  "summary": "Authentication is required before reading runs.",
   "error": {
     "code": "not_authenticated",
     "message": "Not authenticated.",
@@ -200,6 +235,9 @@ detect `--agent` in the invocation.
 
 The `error` object MUST include `code` and `message`. It SHOULD include
 `remedy` and `retryable`.
+
+The `summary` field MAY be included for human display. Consumers MUST use the
+`error` object, not `summary`, to classify the failure.
 
 Error codes SHOULD be stable. Error messages MAY change.
 
