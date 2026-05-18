@@ -1,0 +1,40 @@
+{
+  "aci": "0.1",
+  "ok": true,
+  "resource": "runs",
+  "operation": "launch",
+  "data": {
+    "id": "run_123",
+    "status": "queued",
+    "name": "Release regression"
+  },
+  "warnings": [],
+  "next_actions": [
+    {
+      "id": "watch",
+      "label": "Watch run",
+      "description": "Wait until the run reaches a terminal state.",
+      "argv": ["coval", "--agent", "runs", "watch", "run_123"],
+      "safe": true,
+      "primary": true,
+      "requires_confirmation": false
+    },
+    {
+      "id": "inspect",
+      "label": "Inspect run",
+      "argv": ["coval", "--agent", "runs", "get", "run_123"],
+      "safe": true,
+      "primary": false,
+      "requires_confirmation": false
+    },
+    {
+      "id": "list-simulations",
+      "label": "List simulations",
+      "argv": ["coval", "--agent", "simulations", "list", "--run-id", "run_123"],
+      "safe": true,
+      "primary": false,
+      "requires_confirmation": false
+    }
+  ]
+}
+

@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-aci.org/schemas/open-aci-0.1.schema.json",
+  "title": "Open ACI 0.1 Core Objects",
+  "type": "object",
+  "$defs": {
+    "warning": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "remedy": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "remedy": { "type": "string" },
+        "retryable": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "nextAction": {
+      "type": "object",
+      "required": ["id", "label", "argv", "safe"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "description": { "type": "string" },
+        "argv": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1
+        },
+        "safe": { "type": "boolean" },
+        "primary": { "type": "boolean", "default": false },
+        "requires_confirmation": { "type": "boolean", "default": false }
+      },
+      "additionalProperties": true
+    },
+    "successEnvelope": {
+      "type": "object",
+      "required": ["aci", "ok", "resource", "operation", "data", "warnings", "next_actions"],
+      "properties": {
+        "aci": { "const": "0.1" },
+        "ok": { "const": true },
+        "resource": { "type": "string" },
+        "operation": { "type": "string" },
+        "data": {},
+        "warnings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/warning" }
+        },
+        "next_actions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/nextAction" }
+        },
+        "meta": { "type": "object" }
+      },
+      "additionalProperties": true
+    },
+    "errorEnvelope": {
+      "type": "object",
+      "required": ["aci", "ok", "error", "warnings", "next_actions"],
+      "properties": {
+        "aci": { "const": "0.1" },
+        "ok": { "const": false },
+        "resource": { "type": "string" },
+        "operation": { "type": "string" },
+        "error": { "$ref": "#/$defs/error" },
+        "warnings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/warning" }
+        },
+        "next_actions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/nextAction" }
+        },
+        "meta": { "type": "object" }
+      },
+      "additionalProperties": true
+    }
+  },
+  "oneOf": [
+    { "$ref": "#/$defs/successEnvelope" },
+    { "$ref": "#/$defs/errorEnvelope" }
+  ]
+}
+
