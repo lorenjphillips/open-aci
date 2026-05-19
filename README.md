@@ -58,6 +58,8 @@ Before implementing Open ACI, answer these questions:
 10. What compatibility promise applies to envelopes, manifests, and contexts?
 11. Which commands need a human-facing `summary`?
 12. Which long-running commands can be watched, canceled, or safely interrupted?
+13. Which skill references or access URLs must be discovered at runtime instead
+    of compiled into the binary?
 
 ## Minimal Example
 

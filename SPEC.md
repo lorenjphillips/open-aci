@@ -44,6 +44,10 @@ safe command when a good next step is known.
 Envelope may include a short `summary` that clients can display to a human.
 `data` remains the authoritative result.
 
+**Mutable guidance is discovered.** Skills, workflow guidance, and access URLs
+change faster than CLI binaries. Agent Mode should expose commands that resolve
+current references instead of making compiled-in guidance authoritative.
+
 ## 4. Relationship to OpenCLI
 
 OpenCLI describes the syntax and invocation surface of a CLI: commands,
@@ -85,6 +89,9 @@ the CLI.
 
 **Skill** means an external instruction package that teaches an agent a
 workflow. Skills are referenced, not embedded, by Open ACI.
+
+**Skill Reference** means a stable identifier, selector, or install instruction
+that allows an agent to resolve a Skill.
 
 ## 6. Conformance
 
@@ -416,6 +423,17 @@ onboarding/onboard
 The CLI MAY install skills by delegating to an external installer. If it does,
 Agent Mode output MUST report the command attempted, whether it succeeded, and
 the remediation for failures.
+
+Skill access MUST be resolvable through Agent Mode commands, not only through
+static data compiled into the binary. A binary SHOULD NOT package a skill body,
+repository URL, registry URL, or download URL as the authoritative source for
+accessing a skill.
+
+If a CLI ships default skill references, those references are bootstrap hints.
+They SHOULD be refreshable through configuration, discovery, or an external
+installer without requiring a CLI release. Agent Mode output SHOULD identify
+the source used to resolve a skill when that source affects installation or
+trust decisions.
 
 ## 16. Security and Safety
 
